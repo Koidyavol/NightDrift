@@ -30,9 +30,18 @@ func _build_world() -> void:
 	env.background_color = Color(0.008, 0.012, 0.03)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.35, 0.42, 0.65)
-	env.ambient_light_energy = 0.65
+	env.ambient_light_energy = 1.05
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world_env.environment = env
 	add_child(world_env)
+
+	var moon_fill := DirectionalLight3D.new()
+	moon_fill.name = "City night fill light"
+	moon_fill.rotation_degrees = Vector3(-48, -28, 0)
+	moon_fill.light_color = Color(0.62, 0.72, 1.0)
+	moon_fill.light_energy = 0.48
+	moon_fill.shadow_enabled = false
+	add_child(moon_fill)
 
 	var road := _box("Jalan Aspal", Vector3(ROAD_WIDTH, 0.25, ROAD_LENGTH), Vector3(0, -0.15, -95), Color(0.055, 0.06, 0.085))
 	add_child(road)
@@ -46,6 +55,32 @@ func _build_world() -> void:
 			add_child(dash)
 		var rail := _box("Pembatas Neon", Vector3(0.22, 0.55, ROAD_LENGTH), Vector3(float(x) * 9.2, 0.25, -95), Color(0.0, 0.8, 1.0))
 		add_child(rail)
+
+	# Street lamps illuminate both road edges at regular intervals.
+	for i in range(11):
+		var lamp_z := 25.0 - float(i) * 23.0
+		for side in [-1, 1]:
+			var sx := float(side) * 8.15
+			var pole := _box("Tiang lampu jalan", Vector3(0.13, 5.2, 0.13), Vector3(sx, 2.6, lamp_z - 95), Color(0.12, 0.16, 0.22))
+			add_child(pole)
+			var arm := _box("Lengan lampu jalan", Vector3(0.95, 0.12, 0.12), Vector3(sx - float(side) * 0.42, 5.05, lamp_z - 95), Color(0.16, 0.20, 0.27))
+			add_child(arm)
+			var fixture := _box("Lampu LED jalan", Vector3(0.58, 0.10, 0.30), Vector3(sx - float(side) * 0.82, 4.98, lamp_z - 95), Color(1.0, 0.82, 0.52))
+			var glow := StandardMaterial3D.new()
+			glow.albedo_color = Color(1.0, 0.78, 0.42)
+			glow.emission_enabled = true
+			glow.emission = Color(1.0, 0.68, 0.30)
+			glow.emission_energy_multiplier = 2.8
+			fixture.material_override = glow
+			add_child(fixture)
+			var light := OmniLight3D.new()
+			light.name = "Cahaya lampu jalan"
+			light.position = Vector3(sx - float(side) * 0.82, 4.75, lamp_z - 95)
+			light.light_color = Color(1.0, 0.78, 0.48)
+			light.light_energy = 2.0
+			light.omni_range = 17.0
+			light.shadow_enabled = false
+			add_child(light)
 
 	for i in range(22):
 		var z := 35.0 - float(i) * 13.0
@@ -72,6 +107,7 @@ func _make_car(color: Color, is_player: bool) -> Node3D:
 	var root := Node3D.new()
 	if is_player:
 		_build_bmw_m3_gtr(root)
+		_add_player_headlights(root)
 		return root
 
 	var body := _box("Bodi Mobil", Vector3(1.85, 0.62, 3.8), Vector3(0, 0.42, 0), color)
@@ -199,6 +235,20 @@ func _build_bmw_m3_gtr(root: Node3D) -> void:
 		root.add_child(_box("GT wing end plate", Vector3(0.055, 0.25, 0.38), Vector3(float(side) * 1.08, 1.42, 1.78), black))
 	root.add_child(_box("Large GT rear wing", Vector3(2.30, 0.12, 0.34), Vector3(0, 1.43, 1.78), black))
 	root.add_child(_box("Wing blue center panel", Vector3(0.72, 0.025, 0.29), Vector3(0, 1.50, 1.78), blue_light))
+
+func _add_player_headlights(root: Node3D) -> void:
+	for side in [-1, 1]:
+		var beam := SpotLight3D.new()
+		beam.name = "Sorot lampu depan BMW"
+		beam.position = Vector3(float(side) * 0.66, 0.82, -2.10)
+		beam.rotation_degrees = Vector3(-5, 0, 0)
+		beam.light_color = Color(0.72, 0.86, 1.0)
+		beam.light_energy = 3.2
+		beam.spot_range = 34.0
+		beam.spot_angle = 34.0
+		beam.spot_attenuation = 1.1
+		beam.shadow_enabled = false
+		root.add_child(beam)
 
 func _make_bmw_body_mesh() -> ArrayMesh:
 	var stations := [
