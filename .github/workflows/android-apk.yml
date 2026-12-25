@@ -85,6 +85,21 @@ jobs:
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
           cp -a godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
 
+      - name: Configure Godot Android export paths
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+          test -x "$JAVA_HOME/bin/java"
+          test -d "$ANDROID_HOME/platform-tools"
+          test -d "$ANDROID_HOME/platforms/android-34"
+          test -d "$ANDROID_HOME/build-tools/34.0.0"
+          test -d "$ANDROID_HOME/ndk/23.2.8568313"
+
       - name: Import project and validate GDScript
         shell: bash
         run: |
@@ -94,7 +109,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p build
-          ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-debug "Android" build/NightDrift.apk
+          ./Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path . --export-debug "Android" build/NightDrift.apk
           test -s build/NightDrift.apk
           file build/NightDrift.apk
 
