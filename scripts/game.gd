@@ -89,52 +89,186 @@ func _make_car(color: Color, is_player: bool) -> Node3D:
 	return root
 
 func _build_bmw_m3_gtr(root: Node3D) -> void:
-	var blue := Color(0.025, 0.16, 0.72)
-	var white := Color(0.88, 0.92, 0.98)
-	var glass := Color(0.018, 0.045, 0.075)
-	var black := Color(0.008, 0.012, 0.02)
-	var metal := Color(0.48, 0.55, 0.66)
+	var blue := Color(0.025, 0.13, 0.58)
+	var blue_light := Color(0.055, 0.24, 0.88)
+	var white := Color(0.91, 0.94, 1.0)
+	var glass := Color(0.012, 0.035, 0.058)
+	var black := Color(0.008, 0.011, 0.017)
+	var carbon := Color(0.025, 0.032, 0.045)
+	var alloy := Color(0.48, 0.55, 0.66)
 
-	# Wide coupe body, hood and rear deck.
-	root.add_child(_box("BMW M3 GTR Widebody", Vector3(1.98, 0.48, 4.45), Vector3(0, 0.62, 0), blue))
-	root.add_child(_box("Kap Mesin", Vector3(1.78, 0.16, 1.28), Vector3(0, 0.91, -1.42), blue.lightened(0.12)))
-	root.add_child(_box("Front Bumper", Vector3(2.02, 0.22, 0.28), Vector3(0, 0.43, -2.22), black))
-	root.add_child(_box("Rear Diffuser", Vector3(1.72, 0.18, 0.25), Vector3(0, 0.42, 2.18), black))
-	root.add_child(_box("Kabin Kaca Gelap", Vector3(1.48, 0.52, 1.92), Vector3(0, 1.02, -0.12), glass))
-	root.add_child(_box("Atap", Vector3(1.35, 0.12, 1.12), Vector3(0, 1.31, -0.12), black))
-	root.add_child(_box("Kaca Depan", Vector3(1.34, 0.035, 0.48), Vector3(0, 1.22, -0.86), Color(0.06, 0.13, 0.19)))
-	root.add_child(_box("Kaca Belakang", Vector3(1.30, 0.035, 0.42), Vector3(0, 1.22, 0.66), Color(0.06, 0.13, 0.19)))
+	# Sculpted multi-section body shell: narrower nose, wide arches, tapered tail.
+	var body_mesh := _make_bmw_body_mesh()
+	var body_instance := MeshInstance3D.new()
+	body_instance.name = "BMW E46 sculpted body"
+	body_instance.mesh = body_mesh
+	var body_mat := StandardMaterial3D.new()
+	body_mat.albedo_color = blue
+	body_mat.metallic = 0.78
+	body_mat.roughness = 0.24
+	body_mat.clearcoat_enabled = true
+	body_mat.clearcoat = 0.85
+	body_mat.clearcoat_roughness = 0.16
+	body_instance.material_override = body_mat
+	root.add_child(body_instance)
 
-	# White racing stripes on hood and roof.
+	# Lower front fascia, splitter and rear diffuser.
+	root.add_child(_box("Front bumper lower lip", Vector3(1.96, 0.16, 0.24), Vector3(0, 0.38, -2.20), black))
+	root.add_child(_box("Carbon front splitter", Vector3(2.16, 0.075, 0.42), Vector3(0, 0.29, -2.23), carbon))
+	root.add_child(_box("Rear diffuser", Vector3(1.72, 0.16, 0.34), Vector3(0, 0.34, 2.14), carbon))
 	for side in [-1, 1]:
-		root.add_child(_box("Garis Balap Kap", Vector3(0.13, 0.025, 1.12), Vector3(float(side) * 0.23, 1.005, -1.43), white))
-		root.add_child(_box("Garis Balap Atap", Vector3(0.13, 0.025, 1.02), Vector3(float(side) * 0.23, 1.385, -0.12), blue))
-		root.add_child(_box("Side Skirt", Vector3(0.14, 0.18, 2.9), Vector3(float(side) * 0.99, 0.43, 0), black))
-		root.add_child(_box("Lampu Depan", Vector3(0.48, 0.10, 0.12), Vector3(float(side) * 0.62, 0.77, -2.12), Color(0.78, 0.92, 1.0)))
-		root.add_child(_box("Lampu Belakang", Vector3(0.48, 0.10, 0.10), Vector3(float(side) * 0.60, 0.72, 2.16), Color(0.9, 0.025, 0.035)))
-		root.add_child(_box("Spion", Vector3(0.24, 0.16, 0.25), Vector3(float(side) * 0.86, 1.02, -0.72), blue))
+		root.add_child(_box("Diffuser fin", Vector3(0.055, 0.13, 0.34), Vector3(float(side) * 0.48, 0.29, 2.19), alloy))
+		root.add_child(_box("Deep side skirt", Vector3(0.13, 0.20, 2.82), Vector3(float(side) * 1.00, 0.40, 0.02), carbon))
 
-	# Four separate 3D tires and alloy hubs.
+	# Sloped glasshouse with a raised roof and visible window framing.
+	_add_car_quad(root, "Roof panel", Vector3(-0.66, 1.34, -0.62), Vector3(0.66, 1.34, -0.62), Vector3(0.64, 1.34, 0.57), Vector3(-0.64, 1.34, 0.57), black)
+	_add_car_quad(root, "Windshield", Vector3(-0.70, 0.96, -1.02), Vector3(0.70, 0.96, -1.02), Vector3(0.66, 1.32, -0.62), Vector3(-0.66, 1.32, -0.62), glass)
+	_add_car_quad(root, "Rear glass", Vector3(-0.64, 1.32, 0.57), Vector3(0.64, 1.32, 0.57), Vector3(0.73, 0.96, 1.12), Vector3(-0.73, 0.96, 1.12), glass)
+	_add_car_quad(root, "Left side glass", Vector3(-0.91, 0.98, -0.91), Vector3(-0.68, 1.30, -0.58), Vector3(-0.66, 1.30, 0.53), Vector3(-0.88, 0.98, 0.98), glass)
+	_add_car_quad(root, "Right side glass", Vector3(0.91, 0.98, -0.91), Vector3(0.68, 1.30, -0.58), Vector3(0.66, 1.30, 0.53), Vector3(0.88, 0.98, 0.98), glass)
+	# Window pillars and roof edge trim.
+	for side in [-1, 1]:
+		root.add_child(_box("A pillar", Vector3(0.075, 0.42, 0.10), Vector3(float(side) * 0.69, 1.14, -0.83), blue))
+		root.add_child(_box("C pillar", Vector3(0.085, 0.40, 0.12), Vector3(float(side) * 0.69, 1.13, 0.82), blue))
+		root.add_child(_box("Window belt trim", Vector3(0.035, 0.045, 1.83), Vector3(float(side) * 0.91, 0.96, 0.02), black))
+
+	# Widebody wheel arches and detailed four-wheel assembly.
 	for side in [-1, 1]:
 		for z in [-1.38, 1.38]:
-			var tire := _cylinder("Ban Sport", 0.43, 0.30, black)
-			tire.position = Vector3(float(side) * 1.02, 0.43, z)
+			var tire := _cylinder("Performance tire", 0.445, 0.31, black)
+			tire.position = Vector3(float(side) * 1.03, 0.46, z)
 			tire.rotation_degrees.z = 90.0
 			root.add_child(tire)
-			var rim := _cylinder("Velg Alloy", 0.27, 0.315, metal)
-			rim.position = Vector3(float(side) * 1.04, 0.43, z)
+			var rim := _cylinder("Forged alloy wheel", 0.305, 0.325, alloy)
+			rim.position = Vector3(float(side) * 1.055, 0.46, z)
 			rim.rotation_degrees.z = 90.0
 			root.add_child(rim)
-			var hub := _cylinder("Hub Velg", 0.09, 0.33, black)
-			hub.position = Vector3(float(side) * 1.055, 0.43, z)
+			var hub := _cylinder("Wheel center cap", 0.085, 0.34, black)
+			hub.position = Vector3(float(side) * 1.075, 0.46, z)
 			hub.rotation_degrees.z = 90.0
 			root.add_child(hub)
+			for spoke_index in range(5):
+				var angle := TAU * float(spoke_index) / 5.0
+				var spoke := _box("Five spoke alloy", Vector3(0.035, 0.30, 0.055), Vector3(float(side) * 1.085, 0.46 + sin(angle) * 0.15, z + cos(angle) * 0.15), alloy)
+				spoke.rotation.x = angle
+				root.add_child(spoke)
+			# Subtle arch lip follows the tire circumference.
+			var arch := TorusMesh.new()
+			arch.inner_radius = 0.035
+			arch.outer_radius = 0.49
+			arch.rings = 36
+			arch.ring_segments = 8
+			var arch_node := MeshInstance3D.new()
+			arch_node.name = "Widebody wheel arch lip"
+			arch_node.mesh = arch
+			arch_node.position = Vector3(float(side) * 0.995, 0.48, z)
+			arch_node.rotation_degrees.z = 90.0
+			var arch_mat := StandardMaterial3D.new()
+			arch_mat.albedo_color = blue_light
+			arch_mat.metallic = 0.68
+			arch_mat.roughness = 0.27
+			arch_node.material_override = arch_mat
+			root.add_child(arch_node)
 
-	# GT racing rear wing with two supports.
+	# BMW-inspired front kidney grille, intakes and lamps.
+	root.add_child(_box("Twin kidney grille left", Vector3(0.24, 0.23, 0.055), Vector3(-0.16, 0.69, -2.235), black))
+	root.add_child(_box("Twin kidney grille right", Vector3(0.24, 0.23, 0.055), Vector3(0.16, 0.69, -2.235), black))
+	root.add_child(_box("Lower central intake", Vector3(0.94, 0.15, 0.06), Vector3(0, 0.48, -2.245), black))
 	for side in [-1, 1]:
-		root.add_child(_box("Dudukan Spoiler", Vector3(0.10, 0.42, 0.14), Vector3(float(side) * 0.66, 1.12, 1.78), metal))
-	root.add_child(_box("Spoiler GT", Vector3(2.28, 0.13, 0.34), Vector3(0, 1.36, 1.88), black))
-	root.add_child(_box("Grille Depan", Vector3(0.62, 0.18, 0.035), Vector3(0, 0.62, -2.365), black))
+		root.add_child(_box("Front side intake", Vector3(0.32, 0.18, 0.055), Vector3(float(side) * 0.78, 0.48, -2.20), black))
+		root.add_child(_box("Xenon headlight housing", Vector3(0.50, 0.11, 0.10), Vector3(float(side) * 0.66, 0.79, -2.12), Color(0.70, 0.84, 1.0)))
+		root.add_child(_box("Headlight inner projector", Vector3(0.20, 0.055, 0.045), Vector3(float(side) * 0.66, 0.82, -2.18), white))
+		root.add_child(_box("Red rear lamp", Vector3(0.47, 0.13, 0.09), Vector3(float(side) * 0.59, 0.73, 2.18), Color(0.78, 0.018, 0.028)))
+		root.add_child(_box("Rear lamp white strip", Vector3(0.22, 0.045, 0.025), Vector3(float(side) * 0.59, 0.74, 2.23), Color(1.0, 0.72, 0.62)))
+		root.add_child(_cylinder("Titanium exhaust", 0.075, 0.18, alloy))
+		root.get_child(root.get_child_count() - 1).position = Vector3(float(side) * 0.55, 0.43, 2.24)
+		root.get_child(root.get_child_count() - 1).rotation_degrees.z = 90.0
+		root.add_child(_box("Side mirror", Vector3(0.22, 0.13, 0.24), Vector3(float(side) * 0.96, 1.02, -0.77), blue_light))
+
+	# Sculpted hood details and the signature blue / white racing livery.
+	for side in [-1, 1]:
+		root.add_child(_box("Hood power vent", Vector3(0.22, 0.035, 0.42), Vector3(float(side) * 0.61, 0.91, -1.56), black))
+		root.add_child(_box("Hood racing stripe", Vector3(0.105, 0.018, 1.18), Vector3(float(side) * 0.22, 0.965, -1.46), white))
+		root.add_child(_box("Roof racing stripe", Vector3(0.105, 0.018, 1.10), Vector3(float(side) * 0.22, 1.415, -0.02), blue_light))
+		root.add_child(_box("Front fender vent", Vector3(0.30, 0.10, 0.045), Vector3(float(side) * 0.94, 0.78, -1.05), black))
+
+	# Tall GT wing with shaped end plates and twin mounts.
+	for side in [-1, 1]:
+		root.add_child(_box("GT wing upright", Vector3(0.085, 0.46, 0.12), Vector3(float(side) * 0.66, 1.19, 1.78), alloy))
+		root.add_child(_box("GT wing end plate", Vector3(0.055, 0.25, 0.38), Vector3(float(side) * 1.08, 1.42, 1.78), black))
+	root.add_child(_box("Large GT rear wing", Vector3(2.30, 0.12, 0.34), Vector3(0, 1.43, 1.78), black))
+	root.add_child(_box("Wing blue center panel", Vector3(0.72, 0.025, 0.29), Vector3(0, 1.50, 1.78), blue_light))
+
+func _make_bmw_body_mesh() -> ArrayMesh:
+	var stations := [
+		[-2.30, 0.78, 0.40, 0.50, 0.82],
+		[-2.12, 0.91, 0.38, 0.53, 0.91],
+		[-1.72, 0.99, 0.37, 0.55, 0.96],
+		[-1.35, 1.04, 0.38, 0.57, 0.99],
+		[-0.72, 1.01, 0.39, 0.58, 0.98],
+		[0.00, 1.00, 0.39, 0.58, 0.97],
+		[0.72, 1.03, 0.39, 0.57, 0.98],
+		[1.35, 1.04, 0.40, 0.56, 0.97],
+		[1.78, 0.98, 0.42, 0.55, 0.92],
+		[2.12, 0.88, 0.46, 0.56, 0.84],
+		[2.28, 0.73, 0.50, 0.59, 0.72]
+	]
+	var ring_points: Array = []
+	for station in stations:
+		var z: float = station[0]
+		var w: float = station[1]
+		var bottom: float = station[2]
+		var shoulder: float = station[3]
+		var top: float = station[4]
+		ring_points.append([
+			Vector3(-w * 0.78, top, z),
+			Vector3(-w * 0.94, shoulder, z),
+			Vector3(-w, bottom + 0.12, z),
+			Vector3(-w * 0.88, bottom, z),
+			Vector3(w * 0.88, bottom, z),
+			Vector3(w, bottom + 0.12, z),
+			Vector3(w * 0.94, shoulder, z),
+			Vector3(w * 0.78, top, z)
+		])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(ring_points.size() - 1):
+		for j in range(8):
+			var j2: int = (j + 1) % 8
+			var a: Vector3 = ring_points[i][j]
+			var b: Vector3 = ring_points[i + 1][j]
+			var c: Vector3 = ring_points[i + 1][j2]
+			var d: Vector3 = ring_points[i][j2]
+			st.add_vertex(a)
+			st.add_vertex(b)
+			st.add_vertex(c)
+			st.add_vertex(a)
+			st.add_vertex(c)
+			st.add_vertex(d)
+	st.generate_normals()
+	return st.commit()
+
+func _add_car_quad(root: Node3D, label: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.add_vertex(a)
+	st.add_vertex(b)
+	st.add_vertex(c)
+	st.add_vertex(a)
+	st.add_vertex(c)
+	st.add_vertex(d)
+	st.generate_normals()
+	var instance := MeshInstance3D.new()
+	instance.name = label
+	instance.mesh = st.commit()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = 0.42
+	material.roughness = 0.20
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	instance.material_override = material
+	root.add_child(instance)
 
 func _cylinder(label: String, radius: float, height: float, color: Color) -> MeshInstance3D:
 	var mesh := CylinderMesh.new()
