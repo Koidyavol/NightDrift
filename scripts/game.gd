@@ -71,37 +71,86 @@ func _build_traffic() -> void:
 func _make_car(color: Color, is_player: bool) -> Node3D:
 	var root := Node3D.new()
 	if is_player:
-		var car_mesh := MeshInstance3D.new()
-		car_mesh.name = "BMW M3 GTR"
-		var plane := PlaneMesh.new()
-		plane.size = Vector2(2.65, 5.0)
-		car_mesh.mesh = plane
-		car_mesh.position = Vector3(0, 0.82, 0)
-		car_mesh.rotation_degrees.x = -90.0
-		car_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var car_material := StandardMaterial3D.new()
-		car_material.albedo_texture = load("res://assets/cars/bmw_m3_gtr.png")
-		car_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		car_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		car_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		car_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-		car_mesh.material_override = car_material
-		root.add_child(car_mesh)
+		_build_bmw_m3_gtr(root)
 		return root
 
 	var body := _box("Bodi Mobil", Vector3(1.85, 0.62, 3.8), Vector3(0, 0.42, 0), color)
 	root.add_child(body)
 	var cabin := _box("Kabin", Vector3(1.42, 0.48, 1.8), Vector3(0, 0.94, -0.18), Color(0.025, 0.055, 0.09))
 	root.add_child(cabin)
-	var hood := _box("Kap Mesin", Vector3(1.62, 0.12, 0.8), Vector3(0, 0.78, 1.25), color.lightened(0.18))
+	var hood := _box("Kap Mesin", Vector3(1.62, 0.12, 0.8), Vector3(0, 0.78, -1.25), color.lightened(0.18))
 	root.add_child(hood)
 	for side in [-1, 1]:
 		for z in [-1.2, 1.2]:
 			var wheel := _box("Ban", Vector3(0.28, 0.52, 0.85), Vector3(float(side) * 0.98, 0.3, z), Color(0.008, 0.009, 0.014))
 			root.add_child(wheel)
-		var lamp := _box("Lampu", Vector3(0.42, 0.12, 0.12), Vector3(float(side) * 0.55, 0.55, 1.93), Color(1.0, 0.12, 0.12))
+		var lamp := _box("Lampu", Vector3(0.42, 0.12, 0.12), Vector3(float(side) * 0.55, 0.55, -1.93), Color(1.0, 0.12, 0.12))
 		root.add_child(lamp)
 	return root
+
+func _build_bmw_m3_gtr(root: Node3D) -> void:
+	var blue := Color(0.025, 0.16, 0.72)
+	var white := Color(0.88, 0.92, 0.98)
+	var glass := Color(0.018, 0.045, 0.075)
+	var black := Color(0.008, 0.012, 0.02)
+	var metal := Color(0.48, 0.55, 0.66)
+
+	# Wide coupe body, hood and rear deck.
+	root.add_child(_box("BMW M3 GTR Widebody", Vector3(1.98, 0.48, 4.45), Vector3(0, 0.62, 0), blue))
+	root.add_child(_box("Kap Mesin", Vector3(1.78, 0.16, 1.28), Vector3(0, 0.91, -1.42), blue.lightened(0.12)))
+	root.add_child(_box("Front Bumper", Vector3(2.02, 0.22, 0.28), Vector3(0, 0.43, -2.22), black))
+	root.add_child(_box("Rear Diffuser", Vector3(1.72, 0.18, 0.25), Vector3(0, 0.42, 2.18), black))
+	root.add_child(_box("Kabin Kaca Gelap", Vector3(1.48, 0.52, 1.92), Vector3(0, 1.02, -0.12), glass))
+	root.add_child(_box("Atap", Vector3(1.35, 0.12, 1.12), Vector3(0, 1.31, -0.12), black))
+	root.add_child(_box("Kaca Depan", Vector3(1.34, 0.035, 0.48), Vector3(0, 1.22, -0.86), Color(0.06, 0.13, 0.19)))
+	root.add_child(_box("Kaca Belakang", Vector3(1.30, 0.035, 0.42), Vector3(0, 1.22, 0.66), Color(0.06, 0.13, 0.19)))
+
+	# White racing stripes on hood and roof.
+	for side in [-1, 1]:
+		root.add_child(_box("Garis Balap Kap", Vector3(0.13, 0.025, 1.12), Vector3(float(side) * 0.23, 1.005, -1.43), white))
+		root.add_child(_box("Garis Balap Atap", Vector3(0.13, 0.025, 1.02), Vector3(float(side) * 0.23, 1.385, -0.12), blue))
+		root.add_child(_box("Side Skirt", Vector3(0.14, 0.18, 2.9), Vector3(float(side) * 0.99, 0.43, 0), black))
+		root.add_child(_box("Lampu Depan", Vector3(0.48, 0.10, 0.12), Vector3(float(side) * 0.62, 0.77, -2.12), Color(0.78, 0.92, 1.0)))
+		root.add_child(_box("Lampu Belakang", Vector3(0.48, 0.10, 0.10), Vector3(float(side) * 0.60, 0.72, 2.16), Color(0.9, 0.025, 0.035)))
+		root.add_child(_box("Spion", Vector3(0.24, 0.16, 0.25), Vector3(float(side) * 0.86, 1.02, -0.72), blue))
+
+	# Four separate 3D tires and alloy hubs.
+	for side in [-1, 1]:
+		for z in [-1.38, 1.38]:
+			var tire := _cylinder("Ban Sport", 0.43, 0.30, black)
+			tire.position = Vector3(float(side) * 1.02, 0.43, z)
+			tire.rotation_degrees.z = 90.0
+			root.add_child(tire)
+			var rim := _cylinder("Velg Alloy", 0.27, 0.315, metal)
+			rim.position = Vector3(float(side) * 1.04, 0.43, z)
+			rim.rotation_degrees.z = 90.0
+			root.add_child(rim)
+			var hub := _cylinder("Hub Velg", 0.09, 0.33, black)
+			hub.position = Vector3(float(side) * 1.055, 0.43, z)
+			hub.rotation_degrees.z = 90.0
+			root.add_child(hub)
+
+	# GT racing rear wing with two supports.
+	for side in [-1, 1]:
+		root.add_child(_box("Dudukan Spoiler", Vector3(0.10, 0.42, 0.14), Vector3(float(side) * 0.66, 1.12, 1.78), metal))
+	root.add_child(_box("Spoiler GT", Vector3(2.28, 0.13, 0.34), Vector3(0, 1.36, 1.88), black))
+	root.add_child(_box("Grille Depan", Vector3(0.62, 0.18, 0.035), Vector3(0, 0.62, -2.365), black))
+
+func _cylinder(label: String, radius: float, height: float, color: Color) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 24
+	var instance := MeshInstance3D.new()
+	instance.name = label
+	instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = 0.72 if label == "Velg Alloy" else 0.05
+	material.roughness = 0.32 if label == "Velg Alloy" else 0.88
+	instance.material_override = material
+	return instance
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
