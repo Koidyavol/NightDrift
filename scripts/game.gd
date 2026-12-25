@@ -70,6 +70,24 @@ func _build_traffic() -> void:
 
 func _make_car(color: Color, is_player: bool) -> Node3D:
 	var root := Node3D.new()
+	if is_player:
+		var car_mesh := MeshInstance3D.new()
+		car_mesh.name = "BMW M3 GTR"
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(2.65, 5.0)
+		car_mesh.mesh = plane
+		car_mesh.position = Vector3(0, 0.82, 0)
+		car_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var car_material := StandardMaterial3D.new()
+		car_material.albedo_texture = load("res://assets/cars/bmw_m3_gtr.png")
+		car_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		car_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		car_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		car_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		car_mesh.material_override = car_material
+		root.add_child(car_mesh)
+		return root
+
 	var body := _box("Bodi Mobil", Vector3(1.85, 0.62, 3.8), Vector3(0, 0.42, 0), color)
 	root.add_child(body)
 	var cabin := _box("Kabin", Vector3(1.42, 0.48, 1.8), Vector3(0, 0.94, -0.18), Color(0.025, 0.055, 0.09))
@@ -80,7 +98,7 @@ func _make_car(color: Color, is_player: bool) -> Node3D:
 		for z in [-1.2, 1.2]:
 			var wheel := _box("Ban", Vector3(0.28, 0.52, 0.85), Vector3(float(side) * 0.98, 0.3, z), Color(0.008, 0.009, 0.014))
 			root.add_child(wheel)
-		var lamp := _box("Lampu", Vector3(0.42, 0.12, 0.12), Vector3(float(side) * 0.55, 0.55, 1.93), Color(0.55, 0.85, 1.0) if is_player else Color(1.0, 0.12, 0.12))
+		var lamp := _box("Lampu", Vector3(0.42, 0.12, 0.12), Vector3(float(side) * 0.55, 0.55, 1.93), Color(1.0, 0.12, 0.12))
 		root.add_child(lamp)
 	return root
 
