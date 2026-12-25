@@ -15,6 +15,22 @@ var speed_label: Label
 var status_label: Label
 var touch := {"left": false, "right": false, "gas": false, "brake": false}
 var traffic: Array[Node3D] = []
+var rivals: Array[Node3D] = []
+var race_active := false
+var auto_drive := false
+var selected_car := 0
+var selected_driver := 0
+var selected_mode := 0
+var race_time := 0.0
+var race_distance := 0.0
+var drift_points := 0
+var menu_layer: CanvasLayer
+var race_label: Label
+var auto_button: Button
+const CAR_NAMES := ["BMW M3 GTR", "Skyline R34", "Supra MK4", "RX-7 FD", "Lancer Evo"]
+const DRIVER_NAMES := ["KAI", "AKIRA", "YUNA", "REN"]
+const CAR_COLORS := [Color(0.025,0.13,0.58), Color(0.04,0.42,0.72), Color(0.88,0.28,0.035), Color(0.72,0.035,0.12), Color(0.20,0.48,0.22)]
+const SAVE_PATH := "user://nightdrift.cfg"
 
 func _ready() -> void:
 	_build_world()
@@ -22,6 +38,8 @@ func _ready() -> void:
 	_build_traffic()
 	_build_camera()
 	_build_hud()
+	_load_progress()
+	_show_menu()
 
 func _build_world() -> void:
 	var world_env := WorldEnvironment.new()
@@ -92,7 +110,7 @@ func _build_world() -> void:
 			add_child(sign)
 
 func _build_player() -> void:
-	player = _make_car(Color(0.04, 0.45, 0.95), true)
+	player = _make_car(CAR_COLORS[selected_car], true)
 	player.position = Vector3(0, 0.25, 5)
 	add_child(player)
 
@@ -362,9 +380,13 @@ func _build_hud() -> void:
 	speed_label.add_theme_font_size_override("font_size", 25)
 	column.add_child(speed_label)
 	status_label = Label.new()
-	status_label.text = "PROTOTIPE • MODE ARCADE"
+	status_label.text = "NIGHT CITY • STREET RACING"
 	status_label.position = Vector2(18, 96)
 	layer.add_child(status_label)
+	race_label = Label.new()
+	race_label.position = Vector2(18, 120)
+	race_label.text = "SIAP BALAPAN"
+	layer.add_child(race_label)
 
 	var controls := HBoxContainer.new()
 	controls.anchor_left = 0.0
@@ -384,6 +406,175 @@ func _build_hud() -> void:
 	controls.add_child(spacer)
 	_add_touch_button(controls, "REM", "brake")
 	_add_touch_button(controls, "GAS", "gas")
+	auto_button = Button.new()
+	auto_button.text = "AUTO: OFF"
+	auto_button.position = Vector2(18, -116)
+	auto_button.anchor_top = 1.0
+	auto_button.anchor_bottom = 1.0
+	auto_button.custom_minimum_size = Vector2(118, 32)
+	auto_button.pressed.connect(_toggle_auto)
+	layer.add_child(auto_button)
+
+
+func _show_menu() -> void:
+	race_active = false
+	if menu_layer != null:
+		menu_layer.queue_free()
+	menu_layer = CanvasLayer.new()
+	menu_layer.layer = 10
+	add_child(menu_layer)
+	_draw_menu("NIGHTDRIFT", "STREET RACING • NIGHT CITY")
+
+func _draw_menu(title_text: String, subtitle: String) -> void:
+	for child in menu_layer.get_children():
+		child.queue_free()
+	var bg := ColorRect.new()
+	bg.color = Color(0.005, 0.008, 0.02, 0.90)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(bg)
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -215
+	panel.offset_top = -190
+	panel.offset_right = 215
+	panel.offset_bottom = 190
+	menu_layer.add_child(panel)
+	var col := VBoxContainer.new()
+	panel.add_child(col)
+	var heading := Label.new()
+	heading.text = title_text
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 28)
+	col.add_child(heading)
+	var desc := Label.new()
+	desc.text = subtitle
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(desc)
+	_add_menu_button(col, "MULAI BALAPAN", _start_race)
+	_add_menu_button(col, "MOBIL: " + CAR_NAMES[selected_car] + " (GANTI)", _next_car)
+	_add_menu_button(col, "PEMBALAP: " + DRIVER_NAMES[selected_driver] + " (GANTI)", _next_driver)
+	_add_menu_button(col, "GARASI & TUNING", _show_garage)
+	_add_menu_button(col, "MODE: " + ("SPRINT" if selected_mode == 0 else "DRIFT SCORE"), _next_mode)
+	var stats := Label.new()
+	stats.text = "BALAPAN: " + str(_saved_int("career", "races")) + "  |  REKOR DRIFT: " + str(_saved_int("career", "best_drift"))
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(stats)
+
+func _add_menu_button(parent: VBoxContainer, caption: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 40)
+	button.pressed.connect(action)
+	parent.add_child(button)
+
+func _next_car() -> void:
+	selected_car = (selected_car + 1) % CAR_NAMES.size()
+	_save_progress()
+	_draw_menu("PILIH MOBIL", "Mobil aktif: " + CAR_NAMES[selected_car])
+
+func _next_driver() -> void:
+	selected_driver = (selected_driver + 1) % DRIVER_NAMES.size()
+	_save_progress()
+	_draw_menu("PILIH PEMBALAP", "Pembalap aktif: " + DRIVER_NAMES[selected_driver])
+
+func _next_mode() -> void:
+	selected_mode = (selected_mode + 1) % 2
+	_save_progress()
+	_draw_menu("MODE BALAPAN", "Mode: " + ("SPRINT" if selected_mode == 0 else "DRIFT SCORE"))
+
+func _show_garage() -> void:
+	for child in menu_layer.get_children():
+		child.queue_free()
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(panel)
+	var col := VBoxContainer.new()
+	panel.add_child(col)
+	var title := Label.new()
+	title.text = "GARASI • " + CAR_NAMES[selected_car]
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(title)
+	_add_menu_button(col, "GANTI MOBIL", _next_car)
+	_add_menu_button(col, "UPGRADE MESIN LV " + str(_saved_int("tuning", "engine")), _upgrade_engine)
+	_add_menu_button(col, "UPGRADE HANDLING LV " + str(_saved_int("tuning", "handling")), _upgrade_handling)
+	_add_menu_button(col, "KEMBALI", _show_menu)
+
+func _saved_int(section: String, key: String) -> int:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) == OK:
+		return int(cfg.get_value(section, key, 0))
+	return 0
+
+func _upgrade_engine() -> void:
+	_save_upgrade("engine")
+	_show_garage()
+
+func _upgrade_handling() -> void:
+	_save_upgrade("handling")
+	_show_garage()
+
+func _save_upgrade(key: String) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("tuning", key, mini(5, int(cfg.get_value("tuning", key, 0)) + 1))
+	cfg.save(SAVE_PATH)
+
+func _load_progress() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) == OK:
+		selected_car = clampi(int(cfg.get_value("player", "car", 0)), 0, CAR_NAMES.size() - 1)
+		selected_driver = clampi(int(cfg.get_value("player", "driver", 0)), 0, DRIVER_NAMES.size() - 1)
+		selected_mode = clampi(int(cfg.get_value("player", "mode", 0)), 0, 1)
+
+func _save_progress() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("player", "car", selected_car)
+	cfg.set_value("player", "driver", selected_driver)
+	cfg.set_value("player", "mode", selected_mode)
+	cfg.save(SAVE_PATH)
+
+func _start_race() -> void:
+	menu_layer.queue_free()
+	menu_layer = null
+	race_active = true
+	race_time = 0.0
+	race_distance = 0.0
+	drift_points = 0
+	speed = 0.0
+	player.position = Vector3(0, 0.25, 5)
+	_spawn_rivals()
+	status_label.text = "MODE: " + ("SPRINT" if selected_mode == 0 else "DRIFT SCORE")
+	race_label.text = "LAWAN AI: 3 • " + DRIVER_NAMES[selected_driver]
+
+func _spawn_rivals() -> void:
+	for rival in rivals:
+		rival.queue_free()
+	rivals.clear()
+	for i in range(3):
+		var rival := _make_car([Color(0.9,0.08,0.12), Color(0.92,0.72,0.08), Color(0.08,0.72,0.82)][i], false)
+		rival.position = Vector3([-5.0, 0.0, 5.0][i], 0.25, -25.0 - float(i) * 8.0)
+		add_child(rival)
+		rivals.append(rival)
+
+func _toggle_auto() -> void:
+	auto_drive = not auto_drive
+	auto_button.text = "AUTO: " + ("ON" if auto_drive else "OFF")
+
+func _end_race() -> void:
+	race_active = false
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("career", "races", int(cfg.get_value("career", "races", 0)) + 1)
+	cfg.set_value("career", "best_drift", maxi(int(cfg.get_value("career", "best_drift", 0)), drift_points))
+	cfg.save(SAVE_PATH)
+	menu_layer = CanvasLayer.new()
+	menu_layer.layer = 10
+	add_child(menu_layer)
+	_draw_menu("BALAPAN SELESAI", "Jarak " + str(int(race_distance)) + " m • Drift " + str(drift_points) + " poin")
 
 func _add_touch_button(parent: HBoxContainer, caption: String, action: String) -> void:
 	var button := Button.new()
@@ -395,10 +586,18 @@ func _add_touch_button(parent: HBoxContainer, caption: String, action: String) -
 	parent.add_child(button)
 
 func _physics_process(delta: float) -> void:
+	if not race_active:
+		return
+	race_time += delta
 	var gas: bool = Input.is_action_pressed("ui_up") or bool(touch["gas"])
 	var brake: bool = Input.is_action_pressed("ui_down") or bool(touch["brake"])
 	var left: bool = Input.is_action_pressed("ui_left") or bool(touch["left"])
 	var right: bool = Input.is_action_pressed("ui_right") or bool(touch["right"])
+	if auto_drive:
+		gas = true
+		brake = false
+		left = player.position.x > 2.0
+		right = player.position.x < -2.0
 	if gas:
 		speed = move_toward(speed, MAX_SPEED, ACCELERATION * delta)
 	elif brake:
@@ -408,7 +607,7 @@ func _physics_process(delta: float) -> void:
 
 	steering = float(right) - float(left)
 	var steer_factor: float = clampf(absf(speed) / 18.0, 0.15, 1.0)
-	player.position.x += steering * STEER_RATE * steer_factor * delta * (1.0 if speed >= 0.0 else -1.0)
+	player.position.x += steering * (STEER_RATE + float(_saved_int("tuning", "handling")) * 0.12) * steer_factor * delta * (1.0 if speed >= 0.0 else -1.0)
 	player.position.x = clamp(player.position.x, -7.2, 7.2)
 	player.position.z -= speed * delta * 0.34
 	player.rotation.y = lerp_angle(player.rotation.y, -steering * 0.22, delta * 5.0)
@@ -420,6 +619,23 @@ func _physics_process(delta: float) -> void:
 	camera.position.x = lerp(camera.position.x, player.position.x * 0.45, delta * 2.5)
 	camera.position.z = player.position.z + 13.5
 	camera.look_at(player.position + Vector3(0, 0.2, -7), Vector3.UP)
+	for rival in rivals:
+		var index := rivals.find(rival)
+		var target_lane := clampf(player.position.x + signf(rival.position.x - player.position.x) * 3.0, -6.0, 6.0)
+		for civilian in traffic:
+			if absf(civilian.position.z - rival.position.z) < 7.0 and absf(civilian.position.x - rival.position.x) < 2.5:
+				target_lane = 5.5 if rival.position.x < 0.0 else -5.5
+		rival.position.x = move_toward(rival.position.x, target_lane, delta * 2.0)
+		rival.position.z += (18.0 + float(index) * 1.5) * delta
+		if rival.position.z > player.position.z + 18.0:
+			rival.position.z = player.position.z - 100.0
+			rival.position.x = [-5.0, 0.0, 5.0][index]
+	race_distance += absf(speed) * delta
+	if absf(steering) > 0.6 and speed > 20.0:
+		drift_points += int(delta * speed * 2.0)
+	race_label.text = "WAKTU %.1f s • JARAK %d m • DRIFT %d" % [race_time, int(race_distance), drift_points]
+	if race_time >= 90.0:
+		_end_race()
 	speed_label.text = str(int(absf(speed) * 3.6)) + " KM/H"
 	status_label.text = "JALAN: " + ("LURUS" if absf(steering) < 0.1 else "BELOK") + "   •   " + ("GAS" if gas else "MELUNCUR")
 
