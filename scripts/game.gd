@@ -77,6 +77,7 @@ func _make_car(color: Color, is_player: bool) -> Node3D:
 		plane.size = Vector2(2.65, 5.0)
 		car_mesh.mesh = plane
 		car_mesh.position = Vector3(0, 0.82, 0)
+		car_mesh.rotation_degrees.x = -90.0
 		car_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var car_material := StandardMaterial3D.new()
 		car_material.albedo_texture = load("res://assets/cars/bmw_m3_gtr.png")
