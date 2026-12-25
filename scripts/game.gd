@@ -161,10 +161,10 @@ func _add_touch_button(parent: HBoxContainer, caption: String, action: String) -
 	parent.add_child(button)
 
 func _physics_process(delta: float) -> void:
-	var gas := Input.is_action_pressed("ui_up") or touch["gas"]
-	var brake := Input.is_action_pressed("ui_down") or touch["brake"]
-	var left := Input.is_action_pressed("ui_left") or touch["left"]
-	var right := Input.is_action_pressed("ui_right") or touch["right"]
+	var gas: bool = Input.is_action_pressed("ui_up") or bool(touch["gas"])
+	var brake: bool = Input.is_action_pressed("ui_down") or bool(touch["brake"])
+	var left: bool = Input.is_action_pressed("ui_left") or bool(touch["left"])
+	var right: bool = Input.is_action_pressed("ui_right") or bool(touch["right"])
 	if gas:
 		speed = move_toward(speed, MAX_SPEED, ACCELERATION * delta)
 	elif brake:
@@ -173,7 +173,7 @@ func _physics_process(delta: float) -> void:
 		speed = move_toward(speed, 0.0, 8.0 * delta)
 
 	steering = float(right) - float(left)
-	var steer_factor := clamp(absf(speed) / 18.0, 0.15, 1.0)
+	var steer_factor: float = clampf(absf(speed) / 18.0, 0.15, 1.0)
 	player.position.x += steering * STEER_RATE * steer_factor * delta * (1.0 if speed >= 0.0 else -1.0)
 	player.position.x = clamp(player.position.x, -7.2, 7.2)
 	player.position.z -= speed * delta * 0.34
