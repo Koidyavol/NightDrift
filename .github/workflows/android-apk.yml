@@ -34,7 +34,14 @@ jobs:
             echo "sdkmanager tidak ditemukan di Android SDK runner."
             exit 1
           fi
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
+          LICENSE_STATUS=${PIPESTATUS[1]}
+          set -o pipefail
+          if [ "$LICENSE_STATUS" -ne 0 ]; then
+            echo "Gagal menerima lisensi Android SDK (exit $LICENSE_STATUS)."
+            exit "$LICENSE_STATUS"
+          fi
           "$SDKMANAGER" \
             "platform-tools" \
             "platforms;android-34" \
