@@ -180,9 +180,10 @@ func _build_bmw_m3_gtr(root: Node3D) -> void:
 		root.add_child(_box("Headlight inner projector", Vector3(0.20, 0.055, 0.045), Vector3(float(side) * 0.66, 0.82, -2.18), white))
 		root.add_child(_box("Red rear lamp", Vector3(0.47, 0.13, 0.09), Vector3(float(side) * 0.59, 0.73, 2.18), Color(0.78, 0.018, 0.028)))
 		root.add_child(_box("Rear lamp white strip", Vector3(0.22, 0.045, 0.025), Vector3(float(side) * 0.59, 0.74, 2.23), Color(1.0, 0.72, 0.62)))
-		root.add_child(_cylinder("Titanium exhaust", 0.075, 0.18, alloy))
-		root.get_child(root.get_child_count() - 1).position = Vector3(float(side) * 0.55, 0.43, 2.24)
-		root.get_child(root.get_child_count() - 1).rotation_degrees.z = 90.0
+		var exhaust := _cylinder("Titanium exhaust", 0.075, 0.18, alloy)
+		exhaust.position = Vector3(float(side) * 0.55, 0.43, 2.24)
+		exhaust.rotation_degrees.z = 90.0
+		root.add_child(exhaust)
 		root.add_child(_box("Side mirror", Vector3(0.22, 0.13, 0.24), Vector3(float(side) * 0.96, 1.02, -0.77), blue_light))
 
 	# Sculpted hood details and the signature blue / white racing livery.
